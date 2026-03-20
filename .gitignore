@@ -1,0 +1,10 @@
+# ACL2 certification artifacts
+*.cert
+*.lx64fsl
+*.fasl
+*.dx64fsl
+*.dat
+*.acl2x
+*.port
+*.out
+*.time
