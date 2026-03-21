@@ -47,7 +47,7 @@
   :hints (("Goal" :use (:instance fraction-compressible))))
 
 (defthm main-result-examples
-  (implies (and (> n 10)
+  (implies (and (integerp n) (> n 10)
                 (or (equal b 0) (equal b 1)))
            (< (+ 4 (ilog2 n))
               (len (repeat-bit b n))))

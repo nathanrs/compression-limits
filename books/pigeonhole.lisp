@@ -12,7 +12,7 @@
 (in-package "ACL2")
 
 (include-book "counting")
-(include-book "arithmetic-5/top" :dir :system)
+(include-book "arithmetic-3/top" :dir :system)
 
 ; ============================================================================
 ; Section 1: Main Pigeonhole Theorem
@@ -39,10 +39,6 @@
   :hints (("Goal" :use (:instance count-programs-formula)
                   :in-theory (enable count-strings))))
 
-; Why :rule-classes :linear?
-; - Makes this available for linear arithmetic reasoning
-; - ACL2 will automatically use this in inequality proofs
-
 ; ----------------------------------------------------------------------------
 ; Explicit version (for clarity in documentation)
 ; ----------------------------------------------------------------------------
@@ -50,21 +46,11 @@
 (defthm pigeonhole-explicit
   (implies (posp n)
            (< (- (expt 2 n) 1)
-              (expt 2 n)))
-  :hints (("Goal" :use (:instance pigeonhole-theorem)
-                  :in-theory (enable count-strings count-programs-formula))))
-
-; This just expands the definitions to show the actual numbers
+              (expt 2 n))))
 
 ; ----------------------------------------------------------------------------
 ; Corollary: At least one string is incompressible
 ; ----------------------------------------------------------------------------
-
-; We can state this more formally:
-; "There exists a string of length n with no shorter representation"
-
-; In ACL2, existential statements are tricky (need defun-sk)
-; We'll state it informally as a comment theorem
 
 (defthm incompressible-string-exists
   (implies (posp n)
@@ -96,16 +82,32 @@
            (< (count-programs-shorter (- n c))
               (count-strings n)))
   :rule-classes :linear
-  :hints (("Goal" :use (:instance pigeonhole-theorem (n (- n c))))))
-
-; This is just the pigeonhole theorem applied to shorter programs
+  :hints (("Goal" :use ((:instance count-programs-less-than-count-strings (n (- n c)))
+                        (:instance count-strings-monotonic (n1 (- n c)) (n2 n)))
+                  :in-theory (disable count-strings))))
 
 ; ----------------------------------------------------------------------------
 ; Theorem: Exact fraction that compresses
 ;
 ; Of all n-bit strings, what fraction can compress to (n-c) bits?
 ; At most 2^(n-c) out of 2^n = 1/2^c
+;
+; Helper: arithmetic-3 needs help with exponent quotients.
+; We prove 2^n = 2^c * 2^(n-c) so the division simplifies.
 ; ----------------------------------------------------------------------------
+
+; arithmetic-3 needs help with exponent quotients.
+; We prove 2^(n-c) / 2^n = 1/2^c by telling ACL2 to expand expt.
+; :rule-classes nil prevents looping (expt rewrites produce more expt calls).
+
+(local
+ (defthm expt-split
+   (implies (and (integerp n) (integerp c)
+                 (<= 0 c) (<= c n))
+            (equal (expt 2 n)
+                   (* (expt 2 c) (expt 2 (- n c)))))
+   :rule-classes nil
+   :hints (("Goal" :expand ((expt 2 n))))))
 
 (defthm fraction-compressible-exact
   (implies (and (natp n)
@@ -114,9 +116,7 @@
            (equal (/ (expt 2 (- n c))
                      (expt 2 n))
                   (/ 1 (expt 2 c))))
-  :hints (("Goal" :in-theory (enable expt))))
-
-; This is pure algebra: 2^(n-c) / 2^n = 1/2^c
+  :hints (("Goal" :use (:instance expt-split))))
 
 ; ----------------------------------------------------------------------------
 ; Theorem: Upper bound on compressible fraction
@@ -137,8 +137,6 @@
                         (:instance fraction-compressible-exact))
                   :in-theory (enable count-strings))))
 
-; This combines the formula with the exact fraction
-
 ; ----------------------------------------------------------------------------
 ; Simpler statement for slides/report
 ; ----------------------------------------------------------------------------
@@ -152,17 +150,9 @@
   :rule-classes :linear
   :hints (("Goal" :use (:instance fraction-compressible-upper-bound))))
 
-; This says: count-programs-shorter(n-c) < 2^n / 2^c
-
 ; ============================================================================
 ; Section 3: Concrete Instances
 ; ============================================================================
-
-; These theorems give intuition for the general result
-
-; ----------------------------------------------------------------------------
-; Instance: Compression by 1 bit
-; ----------------------------------------------------------------------------
 
 (defthm at-most-half-compress-by-1-bit
   (implies (posp n)
@@ -171,12 +161,6 @@
   :rule-classes nil
   :hints (("Goal" :use (:instance fraction-compressible (c 1)))))
 
-; Interpretation: At most half of n-bit strings compress to (n-1) bits
-
-; ----------------------------------------------------------------------------
-; Instance: Compression by 2 bits
-; ----------------------------------------------------------------------------
-
 (defthm at-most-quarter-compress-by-2-bits
   (implies (and (natp n) (> n 2))
            (< (count-programs-shorter (- n 2))
@@ -184,24 +168,12 @@
   :rule-classes nil
   :hints (("Goal" :use (:instance fraction-compressible (c 2)))))
 
-; Interpretation: At most 1/4 of n-bit strings compress to (n-2) bits
-
-; ----------------------------------------------------------------------------
-; Instance: Compression by 10 bits
-; ----------------------------------------------------------------------------
-
 (defthm at-most-tenth-percent-compress-by-10-bits
   (implies (and (natp n) (> n 10))
            (< (count-programs-shorter (- n 10))
               (/ (count-strings n) 1024)))
   :rule-classes nil
   :hints (("Goal" :use (:instance fraction-compressible (c 10)))))
-
-; Interpretation: At most ~0.1% (1/1024) of n-bit strings compress by 10 bits
-
-; ----------------------------------------------------------------------------
-; General pattern: Compression becomes exponentially rare
-; ----------------------------------------------------------------------------
 
 (defthm compression-exponentially-rare
   (implies (and (natp n)
@@ -213,15 +185,9 @@
   :rule-classes nil
   :hints (("Goal" :use (:instance fraction-compressible))))
 
-; This is just restating the main theorem with clearer variable names
-
 ; ============================================================================
 ; Section 4: Exports and Documentation
 ; ============================================================================
-
-; ----------------------------------------------------------------------------
-; Summary of Main Results
-; ----------------------------------------------------------------------------
 
 ; Theorem: pigeonhole-theorem
 ; Statement: count-programs-shorter(n) < count-strings(n)
@@ -234,24 +200,3 @@
 ; Theorem: compression-exponentially-rare
 ; Statement: Fraction compressible decreases exponentially with c
 ; Meaning: Significant compression is very rare
-
-; ----------------------------------------------------------------------------
-; Interpretation Guide
-; ----------------------------------------------------------------------------
-
-; Q: What does "at least one string cannot compress" mean?
-; A: If you try to assign each n-bit string to a unique shorter program,
-;    you'll run out of programs before you run out of strings.
-
-; Q: Why is this independent of the compression algorithm?
-; A: It's a counting argument. No matter how clever your algorithm,
-;    you can't compress more strings than there are short programs.
-
-; Q: Does this mean compression is useless?
-; A: No! It means compression works on *structured* data (which has patterns)
-;    but fails on *random* data (which doesn't). Most real data is structured.
-
-; Q: How does this relate to Kolmogorov complexity?
-; A: Kolmogorov complexity K(s) is the length of the shortest program for s.
-;    We've proven that most strings have K(s) ≈ length(s).
-;    Strings with patterns have K(s) << length(s).
