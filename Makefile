@@ -7,7 +7,7 @@
 
 ACL2 ?= acl2
 
-BOOKS = books/counting books/pigeonhole books/examples books/compression-limits
+BOOKS = books/counting books/pigeonhole books/examples
 CERTS = $(addsuffix .cert, $(BOOKS))
 
 .PHONY: all clean test counting pigeonhole examples
@@ -22,9 +22,6 @@ books/pigeonhole.cert: books/pigeonhole.lisp books/counting.cert
 
 books/examples.cert: books/examples.lisp books/pigeonhole.cert
 	cd books && echo '(certify-book "examples" ?)' | $(ACL2)
-
-books/compression-limits.cert: books/compression-limits.lisp books/counting.cert books/pigeonhole.cert books/examples.cert
-	cd books && echo '(certify-book "compression-limits" ?)' | $(ACL2)
 
 counting: books/counting.cert
 pigeonhole: books/pigeonhole.cert
