@@ -39,29 +39,6 @@
   :hints (("Goal" :use (:instance count-programs-formula)
                   :in-theory (enable count-strings))))
 
-; ----------------------------------------------------------------------------
-; Explicit version (for clarity in documentation)
-; ----------------------------------------------------------------------------
-
-(defthm pigeonhole-explicit
-  (implies (posp n)
-           (< (- (expt 2 n) 1)
-              (expt 2 n))))
-
-; ----------------------------------------------------------------------------
-; Corollary: At least one string is incompressible
-; ----------------------------------------------------------------------------
-
-(defthm incompressible-string-exists
-  (implies (posp n)
-           (< (count-programs-shorter n)
-              (count-strings n)))
-  :rule-classes nil
-  :hints (("Goal" :use (:instance pigeonhole-theorem))))
-
-; Interpretation: Since there are fewer programs than strings,
-; by the pigeonhole principle, at least one string has no program.
-
 ; ============================================================================
 ; Section 2: Compression Bounds
 ; ============================================================================
@@ -184,19 +161,3 @@
               (/ (count-strings n) (expt 2 c))))
   :rule-classes nil
   :hints (("Goal" :use (:instance fraction-compressible))))
-
-; ============================================================================
-; Section 4: Exports and Documentation
-; ============================================================================
-
-; Theorem: pigeonhole-theorem
-; Statement: count-programs-shorter(n) < count-strings(n)
-; Meaning: At least one n-bit string cannot compress
-
-; Theorem: fraction-compressible
-; Statement: count-programs-shorter(n-c) < count-strings(n) / 2^c
-; Meaning: At most 1/2^c of strings compress by c bits
-
-; Theorem: compression-exponentially-rare
-; Statement: Fraction compressible decreases exponentially with c
-; Meaning: Significant compression is very rare

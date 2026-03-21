@@ -228,21 +228,3 @@
                         (:instance alternating-compresses)
                         (:instance compression-by-c-bits (c 10)))
                   :in-theory (disable count-strings))))
-
-; ============================================================================
-; Section 4: Interpretation and Insights
-; ============================================================================
-
-; 1. Repetitive strings (like "000...0") compress well
-;    - String length: n bits
-;    - Description length: ilog2(n) + 4 bits
-;    - Compression ratio: n / (ilog2(n) + 4) (grows with n!)
-
-; 2. Alternating strings (like "010101") compress well
-;    - String length: n bits
-;    - Description length: ilog2(n) + 4 bits
-;    - Similar compression ratio
-
-; 3. Most strings DON'T compress (from pigeonhole theorem)
-;    - Only 1/2^c compress by c bits
-;    - Random-looking strings need all n bits
